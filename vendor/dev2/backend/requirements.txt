@@ -1,0 +1,27 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+python-dotenv==1.0.1
+sqlalchemy==2.0.36
+alembic==1.13.2
+pydantic-settings==2.4.0
+passlib[bcrypt]==1.7.4
+python-jose[cryptography]==3.3.0
+slowapi==0.1.9
+limits==3.13.0
+redis==5.0.7
+pytest-asyncio==0.23.8
+pytest==8.3.2
+httpx==0.27.2
+gunicorn==22.*
+# ADD THESE ↓
+prometheus-client==0.20.*      # /metrics endpoint
+python-json-logger==2.0.*      # structured JSON logs
+
+
+
+psycopg==3.1.*
+psycopg-binary==3.1.*
+email-validator==2.2.*
+
+
+

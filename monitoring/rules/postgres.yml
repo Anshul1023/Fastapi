@@ -1,0 +1,19 @@
+﻿groups:
+- name: dev1_postgres
+  rules:
+  - alert: PostgresExporterDown
+    expr: up{job="postgres_exporter"} == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Postgres exporter is down"
+
+  # Demo alert so you can verify Alerts/Alertmanager quickly
+  - alert: DemoAlwaysFiring
+    expr: vector(1)
+    for: 1m
+    labels:
+      severity: info
+    annotations:
+      summary: "Demo alert to test the alerting path"

@@ -1,0 +1,154 @@
+﻿services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_VERSION}
+    container_name: es_single
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=false
+      - xpack.security.transport.ssl.enabled=false
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
+      - ES_JAVA_OPTS=${ES_JAVA_OPTS}
+    ports:
+      - "${ELASTIC_PORT}:9200"
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    restart: unless-stopped
+    networks:
+      - observability_net
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${ELASTIC_VERSION}
+    container_name: kibana
+    depends_on:
+      - elasticsearch
+    environment:
+      - SERVER_PUBLICBASEURL=http://localhost:${KIBANA_PORT}
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - ELASTICSEARCH_SERVICEACCOUNTTOKEN=${KIBANA_SERVICE_TOKEN}
+    ports:
+      - "${KIBANA_PORT}:5601"
+    restart: unless-stopped
+    networks:
+      - observability_net
+
+  grafana:
+    image: grafana/grafana:10.4.5
+    container_name: grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
+    ports:
+      - "${GRAFANA_PORT}:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    restart: unless-stopped
+    networks:
+      - observability_net
+
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    container_name: prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.enable-lifecycle'
+    ports:
+      - '9090:9090'
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom_data:/prometheus
+    restart: unless-stopped
+    networks:
+      - observability_net
+  
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:${ELASTIC_VERSION}
+    container_name: filebeat
+    user: root
+    command: ["--strict.perms=false","-e"]
+    environment:
+      - ELASTIC_USERNAME=elastic
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
+      - ELASTIC_HOST=elasticsearch:9200
+      - KIBANA_HOST=kibana:5601
+    volumes:
+      - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - elasticsearch
+      - kibana
+    restart: unless-stopped
+    networks:
+      - observability_net
+
+
+      
+  redis_exporter:              # 👈 yeh services ke andar
+    image: oliver006/redis_exporter:v1.62.0
+    container_name: redis_exporter
+    command:
+      - '--redis.addr=host.docker.internal:6379'
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "9121:9121"
+    restart: unless-stopped
+    networks:
+      - observability_net
+
+  postgres_exporter:                  # 👈 NEW (sibling under services)
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: postgres_exporter
+    environment:
+      - DATA_SOURCE_NAME=postgresql://prom:prompass@fastapi_db:5432/mydb?sslmode=disable
+    ports:
+      - "9187:9187"
+    restart: unless-stopped
+    networks:
+      - observability_net
+      - fastapi_net
+
+  elasticsearch_exporter:
+    image: prometheuscommunity/elasticsearch-exporter:v1.7.0
+    container_name: elasticsearch_exporter
+    command:
+      - '--es.uri=http://elastic:${ELASTIC_PASSWORD}@elasticsearch:9200'
+      - '--es.all'
+    depends_on:
+      - elasticsearch
+    ports:
+      - "9114:9114"
+    restart: unless-stopped
+    networks:
+      - observability_net
+
+  blackbox_exporter:
+    image: prom/blackbox-exporter:v0.25.0
+    container_name: blackbox_exporter
+    ports:
+      - "9115:9115"
+    restart: unless-stopped
+    networks:
+      - observability_net
+
+
+
+volumes:
+  esdata:
+  grafana_data:
+  prom_data:
+
+networks:
+  observability_net:
+    driver: bridge
+  fastapi_net:
+    external: true
+    name: fastapi-project_default   # ← exactly the name you printed
+
+
+

@@ -1,0 +1,87 @@
+﻿services:
+  db:
+    image: postgres:16
+    container_name: fastapi_db
+    restart: always
+    environment:
+      POSTGRES_DB: mydb
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+    ports:
+      - "5433:5432"   # host = 5433, container = 5432
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fastapi_api
+    restart: always
+    environment:
+      DB_HOST: db          # Postgres host name inside the Docker network
+      DB_PORT: 5432        # container internal port
+      DB_USER: admin
+      DB_PASS: admin123
+      DB_NAME: mydb
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"        # API accessible on localhost:8000
+    command: ["/app/start.sh"]
+
+
+  # keep your existing services here (api, db, prometheus, grafana)
+
+  postgres_exporter:
+    image: prometheuscommunity/postgres-exporter:latest
+    environment:
+      DATA_SOURCE_NAME: postgresql://admin:admin123@db:5432/mydb?sslmode=disable
+    depends_on:
+      - db
+    expose:
+      - "9187"   # internal only
+
+  redis:
+    image: redis:7
+    command: ["redis-server","--save","","--appendonly","no"]
+    expose: ["6379"]
+
+  redis_exporter:
+    image: oliver006/redis_exporter:latest
+    command: ["--redis.addr=redis://redis:6379"]
+    depends_on: [redis]
+    expose: ["9121"]
+
+  elasticsearch_exporter:
+    image: quay.io/prometheuscommunity/elasticsearch-exporter:latest
+    command:
+      - --es.uri=http://es_single:9200
+      - --es.all
+    expose: ["9114"]
+
+  nginx:
+    image: nginx:alpine
+    volumes:
+      - ./Monitoring/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./Monitoring/nginx/stub_status.conf:/etc/nginx/conf.d/stub_status.conf:ro
+    expose: ["8080"]
+
+  nginx_exporter:
+    image: nginx/nginx-prometheus-exporter:0.11.0
+    command: ["-nginx.scrape-uri=http://nginx:8080/stub_status"]
+    depends_on: [nginx]
+    expose: ["9113"]
+
+# (your top-level volumes: ... block stays separate down here if you have one)
+
+
+volumes:
+  dbdata:
+

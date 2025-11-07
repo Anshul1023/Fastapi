@@ -1,0 +1,9 @@
+﻿exporter_host: 0.0.0.0
+exporter_port: 9127
+
+pgbouncers:
+  - dsn: "postgresql://pgbouncer:admin123@pgbouncer:6432/pgbouncer?sslmode=disable"
+    connect_timeout: 5
+    # optional filters—safe defaults
+    exclude_databases:
+      - pgbouncer

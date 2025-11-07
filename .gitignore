@@ -1,0 +1,22 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*.sqlite3
+
+# VS Code
+.vscode/
+
+# Bytecode / dist
+build/
+dist/
+*.egg-info/
+
+# Alembic cache
+alembic/__pycache__/
+alembic/versions/__pycache__/
+
+# Docker noise
+**/*.pid

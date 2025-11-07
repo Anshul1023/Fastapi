@@ -1,0 +1,71 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: appdb
+    ports: ["5432:5432"]
+    volumes: ["dbdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d appdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+
+  app:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:app@db:5432/appdb
+      POSTGRES_HOST: db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      # … other variables …
+    volumes:
+      - ./backend:/app
+    entrypoint: ""
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports: ["8000:8000"]
+
+  postgres_exporter:
+    image: prometheuscommunity/postgres-exporter:latest
+    environment:
+      DATA_SOURCE_NAME: "postgresql://app:app@db:5432/appdb?sslmode=disable"
+    ports: ["9187:9187"]
+    depends_on:
+      - db
+
+  redis_exporter:
+    image: oliver006/redis_exporter:latest
+    command: --redis.addr=redis:6379
+    ports: ["9121:9121"]
+    depends_on:
+      - redis
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports: ["9090:9090"]
+    depends_on:
+      - app
+      - postgres_exporter
+      - redis_exporter
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    ports: ["3001:3000"]
+    depends_on:
+      - prometheus
+
+volumes:
+  dbdata:

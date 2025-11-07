@@ -1,0 +1,6 @@
+route:
+  receiver: default
+  group_by: ["alertname","job","instance"]
+
+receivers:
+  - name: default

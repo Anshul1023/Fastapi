@@ -1,0 +1,21 @@
+﻿groups:
+  - name: postgres.rules
+    interval: 30s
+    rules:
+      - alert: PostgresDown
+        expr: pg_up{job="postgres_exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Postgres down on {{ $labels.instance }}"
+          description: "pg_up is 0 for >1m (job={{ $labels.job }}, instance={{ $labels.instance }})"
+
+      - alert: HighDBConnections
+        expr: pg_stat_database_numbackends{datname="mydb"} > 50
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High connections on mydb"
+          description: "numbackends > 50 for 2m on {{ $labels.instance }}"

@@ -1,0 +1,12 @@
+services:
+  grafana:
+    image: grafana/grafana:10.4.3
+    ports:
+      - "3030:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./Monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./Monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro

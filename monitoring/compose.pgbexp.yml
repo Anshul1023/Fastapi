@@ -1,0 +1,14 @@
+﻿services:
+  pgbouncer_exporter:
+    image: spreaker/prometheus-pgbouncer-exporter:latest
+    container_name: pgbouncer_exporter
+    volumes:
+      - ./pgbouncer-exporter.yml:/etc/pgbouncer-exporter/config.yml:ro
+    ports:
+      - "9127:9127"
+    restart: unless-stopped
+    networks:
+      - monitoring_default
+networks:
+  monitoring_default:
+    external: true

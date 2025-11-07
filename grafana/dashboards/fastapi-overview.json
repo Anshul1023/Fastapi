@@ -1,0 +1,28 @@
+﻿{
+  "title": "FastAPI Overview",
+  "schemaVersion": 38,
+  "editable": true,
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Python Info",
+      "gridPos": {"x":0,"y":0,"w":8,"h":5},
+      "targets": [{ "expr": "python_info", "refId": "A" }]
+    },
+    {
+      "type": "graph",
+      "title": "GC Collections (5m rate)",
+      "gridPos": {"x":8,"y":0,"w":16,"h":9},
+      "lines": true,
+      "targets": [{ "expr": "sum(rate(python_gc_collections_total[5m]))", "refId": "A" }]
+    },
+    {
+      "type": "graph",
+      "title": "Process Virtual Memory",
+      "gridPos": {"x":0,"y":9,"w":24,"h":9},
+      "lines": true,
+      "targets": [{ "expr": "process_virtual_memory_bytes", "refId": "A" }]
+    }
+  ]
+}

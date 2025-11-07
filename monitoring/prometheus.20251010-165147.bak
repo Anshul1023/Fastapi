@@ -1,0 +1,22 @@
+﻿global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["prometheus:9090"]
+
+  - job_name: "postgres_exporter"
+    static_configs:
+      - targets: ["pg_exporter:9187"]
+
+    prometheus:
+    # ...
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-lifecycle
+      - --storage.tsdb.retention.time=7d
+      - --alertmanager.url=http://alertmanager:9093
+    depends_on:
+      - pg_exporter
+      - alertmanager

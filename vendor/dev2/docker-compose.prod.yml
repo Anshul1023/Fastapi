@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: appdb
+    volumes: [ "dbdata:/var/lib/postgresql/data" ]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d appdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pgbouncer:
+    image: edoburu/pgbouncer
+    ports: ["6432:6432"]
+    volumes:
+      - ./deploy/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./deploy/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  redis:
+    image: redis:7
+
+  app:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:app@pgbouncer:6432/appdb
+      POSTGRES_HOST: pgbouncer
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SECRET_KEY: prod_change_me
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 60
+      REFRESH_TOKEN_EXPIRE_MINUTES: 10080
+      CACHE_TTL_SECONDS: 120
+    depends_on:
+      - pgbouncer
+      - redis
+
+  nginx:
+    image: nginx:1.25
+    ports: ["80:80"]
+    volumes:
+      - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app
+
+volumes:
+  dbdata:

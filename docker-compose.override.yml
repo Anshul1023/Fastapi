@@ -1,0 +1,31 @@
+services:
+  api:
+    environment:
+      UVICORN_RELOAD: "false"
+      SECRET_KEY: "dCk0wzPRn4KpLoShvgbq06hZ4iYCL/YeW5ijx4dKcRnuq8Dbd01SfacP2hhdz05D"
+      ALGORITHM: "HS256"
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - api
+
+  grafana:
+    image: grafana/grafana:10.4.3
+    environment:
+      GF_SECURITY_ADMIN_USER: "admin"
+      GF_SECURITY_ADMIN_PASSWORD: "admin123"
+    ports:
+      - "3030:3000"
+    depends_on:
+      - prometheus
+    volumes:
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
+      - ./grafana/dashboards:/var/lib/grafana/dashboards

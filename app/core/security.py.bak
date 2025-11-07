@@ -1,0 +1,5 @@
+# NOTE: This is a placeholder. Use passlib/bcrypt in real apps.
+import hashlib
+
+def hash_password(plain: str) -> str:
+    return hashlib.sha256(plain.encode()).hexdigest()
