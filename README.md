@@ -1,4 +1,4 @@
-# fastapi-project
+#fastapi-project
 
 Minimal FastAPI + SQLAlchemy (async) skeleton for Backend Developer 1.
 
@@ -39,12 +39,12 @@ docker compose exec api sh -lc "python -m pytest -q /app/tests"
 ## Project Layout (PDF-aligned)
 fastapi-project/
 +- app/
-¦  +- core/
-¦  +- api/v1/endpoints/
-¦  +- models/
-¦  +- schemas/
-¦  +- crud/
-¦  +- services/
+Â¦  +- core/
+Â¦  +- api/v1/endpoints/
+Â¦  +- models/
+Â¦  +- schemas/
+Â¦  +- crud/
+Â¦  +- services/
 +- docker/
 +- monitoring/
 +- tests/
